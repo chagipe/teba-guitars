@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { MapPin, Clock, Calendar } from 'lucide-react'
 import locationData from '../data/location.json'
-import { WHATSAPP_NUMBER } from '../data/content'
+import { createQuoteWhatsAppUrl } from '../utils/coupon'
 
 /* Formulario de reserva de cita por WhatsApp */
 function BookingForm() {
@@ -14,7 +14,7 @@ function BookingForm() {
     setStatus('sending')
 
     const message = `Hola Teba Guitars, quiero reservar una cita:\n\nNombre: ${form.name}\nFecha preferida: ${form.date}\nHora preferida: ${form.time}\nNotas: ${form.notes || 'Ninguna'}`
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+    const url = createQuoteWhatsAppUrl(message)
 
     setTimeout(() => {
       window.open(url, '_blank', 'noopener')

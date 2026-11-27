@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Send, Loader2, CheckCircle, AlertCircle } from 'lucide-react'
-import { WHATSAPP_NUMBER, EMAIL, INSTRUMENTS, SERVICE_OPTIONS } from '../data/content'
+import { EMAIL, INSTRUMENTS, SERVICE_OPTIONS } from '../data/content'
+import { createQuoteWhatsAppUrl } from '../utils/coupon'
 
 /* Formulario de cotización: WhatsApp + EmailJS/Formspree */
 export default function QuoteForm() {
@@ -33,7 +34,7 @@ export default function QuoteForm() {
 
     // Enviar por WhatsApp
     const waMessage = `Hola Teba Guitars, quiero una cotización:\n\nNombre: ${form.name}\nEmail: ${form.email}\nTeléfono: ${form.phone}\nInstrumento: ${form.instrument}\nServicio: ${form.service}\nMensaje: ${form.message}`
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`
+    const waUrl = createQuoteWhatsAppUrl(waMessage)
 
     // Enviar por email (EmailJS o Formspree)
     const emailService = import.meta.env.VITE_EMAIL_SERVICE // 'emailjs' | 'formspree' | null

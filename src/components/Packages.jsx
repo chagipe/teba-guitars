@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import packagesData from '../data/packages.json'
-import { WHATSAPP_NUMBER } from '../data/content'
+import { createQuoteWhatsAppUrl } from '../utils/coupon'
 
 function PackageCard({ pkg, index }) {
   const isPopular = pkg.popular
@@ -9,7 +9,7 @@ function PackageCard({ pkg, index }) {
   const handleSelect = () => {
     const message = `Hola Teba Guitars, me interesa el paquete "${pkg.name}". ¿Me cuentas más?`
     window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
+      createQuoteWhatsAppUrl(message),
       '_blank',
       'noopener'
     )

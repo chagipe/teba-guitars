@@ -16,8 +16,8 @@ import {
 
 export const WHATSAPP_URL =
   'https://wa.me/51994266871?text=Hola%20Teba%20Guitars%2C%20quiero%20consultar%20por%20mi%20instrumento.'
-export const WHATSAPP_NUMBER = '51944266871'
-export const EMAIL = 'hola@tebaguitars.pe'
+export const WHATSAPP_NUMBER = '51994266871'
+export const EMAIL = 'tebaguitars@gmail.com'
 
 export const NAV_LINKS = [
   { label: 'Servicios', href: '#servicios' },

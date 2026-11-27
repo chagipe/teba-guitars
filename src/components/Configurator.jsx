@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { ArrowUpRight, RotateCcw } from 'lucide-react'
 import GuitarAnatomy from './GuitarAnatomy'
 import { WOODS, FINISHES, PICKUP_COLORS, FRET_TYPES, DEFAULT_CONFIG } from '../data/configurator'
-import { WHATSAPP_NUMBER } from '../data/content'
+import { createQuoteWhatsAppUrl } from '../utils/coupon'
 
 const colorHex = (color) => `#${color.toString(16).padStart(6, '0')}`
 
@@ -20,7 +20,7 @@ export default function Configurator() {
     const fret = FRET_TYPES.find((item) => item.id === config.fretType)
     const message = `Hola Teba Guitars, quiero consultar por una guitarra a medida:\n\nMadera: ${wood.name}\nAcabado: ${finish.name}\nPastillas: ${pickup.name}\nTrastes: ${fret.name}`
 
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    window.open(createQuoteWhatsAppUrl(message), '_blank', 'noopener')
   }
 
   return (

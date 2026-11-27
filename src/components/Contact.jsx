@@ -3,7 +3,8 @@ import Reveal from './Reveal'
 import TornEdge from './TornEdge'
 import SocialLinks from './SocialLinks'
 import QuoteForm from './QuoteForm'
-import { WHATSAPP_URL, EMAIL } from '../data/content'
+import { EMAIL } from '../data/content'
+import { createQuoteWhatsAppUrl } from '../utils/coupon'
 
 /* Sección de contacto: formulario de cotización → WhatsApp + Email */
 export default function Contact() {
@@ -47,7 +48,7 @@ export default function Contact() {
       {/* Acciones directas */}
       <Reveal delay={0.1} className="mt-10 flex flex-wrap justify-center gap-4">
         <a
-          href={WHATSAPP_URL}
+          href={createQuoteWhatsAppUrl('Hola Teba Guitars, quiero cotizar un trabajo para mi instrumento.')}
           target="_blank"
           rel="noopener"
           className="clip-notch inline-block bg-brass px-7 py-3.5 text-lg font-semibold text-ink transition-all duration-200 hover:-rotate-1 hover:scale-105 hover:bg-brass-light"
