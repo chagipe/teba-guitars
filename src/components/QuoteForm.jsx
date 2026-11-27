@@ -51,7 +51,7 @@ export default function QuoteForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="quote-form">
       {/* Honeypot oculto */}
       <input
         type="text"
@@ -60,13 +60,13 @@ export default function QuoteForm() {
         onChange={handleChange}
         tabIndex={-1}
         autoComplete="off"
-        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+        className="quote-honeypot"
         aria-hidden="true"
       />
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="quote-fields">
         <div>
-          <label htmlFor="quote-name" className="mb-1 block text-sm text-paper/70">
+          <label htmlFor="quote-name" className="quote-label">
             Nombre *
           </label>
           <input
@@ -76,12 +76,12 @@ export default function QuoteForm() {
             required
             value={form.name}
             onChange={handleChange}
-            className="w-full rounded-sm border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper placeholder-paper/30 focus:border-brass focus:outline-none"
+            className="quote-control"
             placeholder="Tu nombre"
           />
         </div>
         <div>
-          <label htmlFor="quote-email" className="mb-1 block text-sm text-paper/70">
+          <label htmlFor="quote-email" className="quote-label">
             Email *
           </label>
           <input
@@ -91,15 +91,15 @@ export default function QuoteForm() {
             required
             value={form.email}
             onChange={handleChange}
-            className="w-full rounded-sm border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper placeholder-paper/30 focus:border-brass focus:outline-none"
+            className="quote-control"
             placeholder="tu@email.com"
           />
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="quote-fields">
         <div>
-          <label htmlFor="quote-phone" className="mb-1 block text-sm text-paper/70">
+          <label htmlFor="quote-phone" className="quote-label">
             Teléfono
           </label>
           <input
@@ -108,12 +108,12 @@ export default function QuoteForm() {
             type="tel"
             value={form.phone}
             onChange={handleChange}
-            className="w-full rounded-sm border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper placeholder-paper/30 focus:border-brass focus:outline-none"
+            className="quote-control"
             placeholder="+51 999 999 999"
           />
         </div>
         <div>
-          <label htmlFor="quote-instrument" className="mb-1 block text-sm text-paper/70">
+          <label htmlFor="quote-instrument" className="quote-label">
             Instrumento *
           </label>
           <select
@@ -122,7 +122,7 @@ export default function QuoteForm() {
             required
             value={form.instrument}
             onChange={handleChange}
-            className="w-full rounded-sm border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper focus:border-brass focus:outline-none"
+            className="quote-control"
           >
             <option value="" className="bg-ink">Selecciona...</option>
             {INSTRUMENTS.map((inst) => (
@@ -135,7 +135,7 @@ export default function QuoteForm() {
       </div>
 
       <div>
-        <label htmlFor="quote-service" className="mb-1 block text-sm text-paper/70">
+        <label htmlFor="quote-service" className="quote-label">
           Servicio *
         </label>
         <select
@@ -144,7 +144,7 @@ export default function QuoteForm() {
           required
           value={form.service}
           onChange={handleChange}
-          className="w-full rounded-sm border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper focus:border-brass focus:outline-none"
+          className="quote-control"
         >
           <option value="" className="bg-ink">Selecciona...</option>
           {SERVICE_OPTIONS.map((opt) => (
@@ -156,7 +156,7 @@ export default function QuoteForm() {
       </div>
 
       <div>
-        <label htmlFor="quote-message" className="mb-1 block text-sm text-paper/70">
+        <label htmlFor="quote-message" className="quote-label">
           Cuéntanos sobre tu guitarra *
         </label>
         <textarea
@@ -166,7 +166,7 @@ export default function QuoteForm() {
           required
           value={form.message}
           onChange={handleChange}
-          className="w-full rounded-sm border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper placeholder-paper/30 focus:border-brass focus:outline-none"
+          className="quote-control quote-textarea"
           placeholder="¿Qué le pasa? ¿Qué necesitas?"
         />
       </div>
@@ -174,7 +174,7 @@ export default function QuoteForm() {
       <button
         type="submit"
         disabled={status === 'sending'}
-        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-brass bg-brass/10 px-6 py-3.5 font-medium text-brass transition-all duration-300 hover:bg-brass hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass"
+        className="quote-submit"
       >
         {status === 'sending' ? (
           <>

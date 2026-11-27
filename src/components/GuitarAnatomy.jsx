@@ -1,387 +1,158 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Rotate3d, MousePointerClick } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Rotate3d } from 'lucide-react'
 import * as THREE from 'three'
-import Reveal from './Reveal'
-import { PARTS, PANEL_HOME } from '../data/content'
+import { FINISHES, PICKUP_COLORS, WOODS } from '../data/configurator'
 
-const GY = -0.5 // altura del grupo de la guitarra
-
-/* ---------- Construcción de la guitarra 3D (portada del script original) ---------- */
-function buildGuitarScene(stage, setFocus) {
-  const T = THREE
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  stage.appendChild(renderer.domElement)
-
-  const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(36, 1, 0.1, 60)
-
-  scene.add(new T.AmbientLight(0xffe8cc, 0.55))
-  const key = new T.DirectionalLight(0xfff0d8, 1.1)
-  key.position.set(3, 4, 6)
-  scene.add(key)
-  const rim = new T.DirectionalLight(0x6fa8a0, 0.6)
-  rim.position.set(-5, 2, -3)
-  scene.add(rim)
-
-  const G = new T.Group()
-  scene.add(G)
-
-  const M = (c, r = 0.5, m = 0) =>
-    new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, transparent: true })
-  const add = (g, geo, mat, x = 0, y = 0, z = 0) => {
-    const mesh = new T.Mesh(geo, mat)
-    mesh.position.set(x, y, z)
-    g.add(mesh)
-    return mesh
+function woodTexture(color) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512; canvas.height = 512
+  const ctx = canvas.getContext('2d')
+  const base = new THREE.Color(color)
+  ctx.fillStyle = `#${base.getHexString()}`; ctx.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 180; i += 1) {
+    const y = Math.random() * 512
+    ctx.beginPath(); ctx.moveTo(0, y)
+    ctx.bezierCurveTo(150, y + Math.random() * 10, 360, y - Math.random() * 12, 512, y + Math.random() * 8)
+    ctx.strokeStyle = `rgba(${i % 3 ? '255,230,190' : '58,30,16'},${Math.random() * 0.11 + 0.02})`
+    ctx.lineWidth = Math.random() * 2 + .3; ctx.stroke()
   }
-  const grp = {}
-  for (const k in PARTS) {
-    grp[k] = new T.Group()
-    G.add(grp[k])
-  }
-  const Bx = (w, h, d) => new T.BoxGeometry(w, h, d)
-  const Cy = (r, h, s = 20) => new T.CylinderGeometry(r, r, h, s)
-
-  // Cuerpo
-  const pts = [
-    [0, 0.1], [0.7, -0.05], [0.95, -0.6], [0.75, -1.1], [0.7, -1.4], [1, -1.9],
-    [0.85, -2.55], [0, -2.8], [-0.85, -2.55], [-1, -1.9], [-0.7, -1.4], [-0.75, -1.1],
-    [-0.95, -0.6], [-0.7, -0.05],
-  ].map((p) => new T.Vector2(...p))
-  const shape = new T.Shape()
-  shape.moveTo(pts[0].x, pts[0].y)
-  shape.splineThru(pts.slice(1))
-  shape.closePath()
-  const bodyGeo = new T.ExtrudeGeometry(shape, {
-    depth: 0.25, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 24,
-  })
-  bodyGeo.translate(0, 0, -0.125)
-  add(grp.cuerpo, bodyGeo, M(0x7a3b1f, 0.35, 0.05))
-
-  // Mástil y diapasón
-  add(grp.mastil, Bx(0.34, 3.4, 0.12), M(0xd8b57c, 0.6), 0, 1.5, 0)
-  add(grp.mastil, Bx(0.34, 3.9, 0.03), M(0x2a1a12, 0.5), 0, 1.25, 0.075)
-  for (let n = 0; n <= 14; n++) {
-    const y = 3.2 - 6.9 * (1 - Math.pow(2, -n / 12))
-    add(grp.mastil, Bx(0.34, n ? 0.018 : 0.05, 0.025), M(n ? 0xe2dcc8 : 0xf1ecd9, 0.25, 0.8), 0, y, 0.1)
-  }
-  ;[3, 5, 7, 9, 12].forEach((n) => {
-    const y = 3.2 - 6.9 * (1 - Math.pow(2, -(n - 0.5) / 12))
-    const xs = n === 12 ? [-0.07, 0.07] : [0]
-    xs.forEach((x) => {
-      const dot = add(grp.mastil, Cy(0.025, 0.01), M(0xf1ecd9, 0.4), x, y, 0.095)
-      dot.rotation.x = Math.PI / 2
-    })
-  })
-
-  // Clavijero
-  add(grp.clavijero, Bx(0.52, 0.85, 0.1), M(0xd8b57c, 0.6), 0, 3.62, 0)
-  add(grp.clavijero, Bx(0.36, 0.05, 0.06), M(0xf1ecd9, 0.4), 0, 3.2, 0.09)
-  ;[3.38, 3.62, 3.86].forEach((y) =>
-    [-1, 1].forEach((s) => {
-      const peg = add(grp.clavijero, Cy(0.03, 0.2), M(0xb9b6ab, 0.2, 0.9), s * 0.33, y, 0)
-      peg.rotation.z = Math.PI / 2
-      add(grp.clavijero, Bx(0.06, 0.14, 0.04), M(0xc9a45c, 0.3, 0.8), s * 0.46, y, 0)
-    }),
-  )
-
-  // Pastillas
-  ;[-0.85, -1.35].forEach((y) => {
-    add(grp.pastillas, Bx(0.82, 0.3, 0.1), M(0x14100e, 0.4), 0, y, 0.17)
-    for (let i = 0; i < 6; i++) {
-      const pole = add(grp.pastillas, Cy(0.022, 0.04, 10), M(0xc9a45c, 0.3, 0.8), -0.3 + i * 0.12, y, 0.23)
-      pole.rotation.x = Math.PI / 2
-    }
-  })
-
-  // Puente y selletas
-  add(grp.puente, Bx(0.78, 0.26, 0.06), M(0xb9b6ab, 0.25, 0.9), 0, -1.95, 0.15)
-  for (let i = 0; i < 6; i++)
-    add(grp.puente, Bx(0.07, 0.07, 0.07), M(0xe2dcc8, 0.2, 0.9), -0.3 + i * 0.12, -1.95 + (i % 2 ? 0.03 : -0.03), 0.2)
-
-  // Controles
-  ;[[0.5, -2.3], [0.8, -2.1]].forEach((p) => {
-    const knob = add(grp.controles, Cy(0.1, 0.12, 24), M(0x14100e, 0.3, 0.2), p[0], p[1], 0.2)
-    knob.rotation.x = Math.PI / 2
-  })
-  add(grp.controles, Bx(0.07, 0.16, 0.06), M(0xb9b6ab, 0.3, 0.9), -0.6, -1.5, 0.17)
-
-  // Cuerdas
-  for (let i = 0; i < 6; i++) {
-    const x = -0.14 + i * 0.056
-    add(G, Cy(0.006 + (5 - i) * 0.0016, 5.15, 6), M(0xd9d4c4, 0.2, 0.9), x, (3.2 - 1.95) / 2, 0.15)
-  }
-
-  // Hotspots interactivos
-  const hotspots = []
-  for (const k in PARTS) {
-    const marker = new T.Mesh(
-      new T.SphereGeometry(0.09, 16, 16),
-      new T.MeshBasicMaterial({ color: 0xc9a45c, depthTest: false }),
-    )
-    marker.position.set(...PARTS[k].h)
-    marker.renderOrder = 10
-    const ring = new T.Mesh(
-      new T.RingGeometry(0.12, 0.15, 32),
-      new T.MeshBasicMaterial({ color: 0xc9a45c, transparent: true, depthTest: false, side: T.DoubleSide }),
-    )
-    ring.renderOrder = 9
-    marker.add(ring)
-    marker.userData = { k, ring }
-    G.add(marker)
-    hotspots.push(marker)
-  }
-  G.position.y = GY
-
-  // Estado de cámara
-  const HOME = { p: new T.Vector3(0, 0.3, 11.5), t: new T.Vector3(0, 0.3, 0) }
-  let tp = HOME.p.clone()
-  let tt = HOME.t.clone()
-  let cp = tp.clone()
-  let ct = tt.clone()
-  let rot = 0
-  let drag = 0
-  let focusKey = null
-
-  const setCamFocus = (k) => {
-    focusKey = k
-    setFocus(k)
-    if (!k) {
-      tp.copy(HOME.p)
-      tt.copy(HOME.t)
-      return
-    }
-    const P = PARTS[k]
-    tt.set(P.c[0], P.c[1] + GY, P.c[2])
-    tp.set(P.c[0] + P.d * 0.22, P.c[1] + GY + P.d * 0.08, P.d)
-  }
-
-  /* Interacción: arrastrar para girar, click para enfocar */
-  const ray = new T.Raycaster()
-  const mv = new T.Vector2()
-  let down = null
-
-  const onDown = (e) => {
-    down = { x: e.clientX, y: e.clientY, r: drag }
-    stage.setPointerCapture(e.pointerId)
-  }
-  const onMove = (e) => {
-    if (down && !focusKey) drag = down.r + (e.clientX - down.x) * 0.01
-  }
-  const onUp = (e) => {
-    if (!down) return
-    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y)
-    down = null
-    if (moved > 5) return
-    const r = renderer.domElement.getBoundingClientRect()
-    mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
-    ray.setFromCamera(mv, camera)
-    const hit = ray.intersectObjects(hotspots)[0]
-    let key = hit?.object.userData.k
-    if (!key) {
-      const groups = Object.values(grp)
-      const h2 = ray.intersectObjects(groups, true)[0]
-      if (h2) {
-        let o = h2.object
-        while (o && !groups.includes(o)) o = o.parent
-        key = Object.keys(grp).find((kk) => grp[kk] === o)
-      }
-    }
-    setCamFocus(key && key !== focusKey ? key : null)
-  }
-  stage.addEventListener('pointerdown', onDown)
-  stage.addEventListener('pointermove', onMove)
-  stage.addEventListener('pointerup', onUp)
-
-  const resize = () => {
-    const w = stage.clientWidth
-    const h = stage.clientHeight
-    if (!w || !h) return
-    renderer.setSize(w, h, false)
-    renderer.domElement.style.width = '100%'
-    renderer.domElement.style.height = '100%'
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
-  }
-  const ro = new ResizeObserver(resize)
-  ro.observe(stage)
-  resize()
-
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  let raf = 0
-  const loop = (ms) => {
-    raf = requestAnimationFrame(loop)
-    const t = ms * 0.001
-    const target = focusKey ? 0 : drag + (calm ? 0 : Math.sin(t * 0.5) * 0.35)
-    rot += (target - rot) * 0.07
-    G.rotation.y = rot
-    cp.lerp(tp, 0.065)
-    ct.lerp(tt, 0.065)
-    camera.position.copy(cp)
-    camera.lookAt(ct)
-    for (const k in grp)
-      grp[k].traverse((o) => {
-        if (o.isMesh) {
-          const on = !focusKey || focusKey === k
-          o.material.opacity += ((on ? 1 : 0.18) - o.material.opacity) * 0.1
-        }
-      })
-    hotspots.forEach((h, i) => {
-      h.visible = !focusKey
-      const s = 1 + 0.25 * Math.sin(t * 3 + i)
-      h.userData.ring.scale.setScalar(1 + ((t * 1.2 + i * 0.3) % 1) * 0.9)
-      h.userData.ring.material.opacity = 1 - ((t * 1.2 + i * 0.3) % 1)
-      h.scale.setScalar(s)
-      h.userData.ring.lookAt(camera.position)
-    })
-    renderer.render(scene, camera)
-  }
-  raf = requestAnimationFrame(loop)
-
-  /* Limpieza completa al desmontar */
-  return () => {
-    cancelAnimationFrame(raf)
-    ro.disconnect()
-    stage.removeEventListener('pointerdown', onDown)
-    stage.removeEventListener('pointermove', onMove)
-    stage.removeEventListener('pointerup', onUp)
-    scene.traverse((o) => {
-      o.geometry?.dispose?.()
-      const mats = Array.isArray(o.material) ? o.material : [o.material]
-      mats.forEach((m) => m?.dispose?.())
-    })
-    renderer.dispose()
-    renderer.domElement.remove()
-  }
+  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace
+  return map
 }
 
-/* ---------- Sección "Anatomía de una guitarra" ---------- */
-export default function GuitarAnatomy() {
+export default function GuitarAnatomy({ config }) {
   const stageRef = useRef(null)
-  const focusRef = useRef(null)
-  const [focus, setFocus] = useState(null)
-  const [glError, setGlError] = useState(false)
+  const configRef = useRef(config)
+  const syncOptionsRef = useRef(null)
+  configRef.current = config
 
-  const setFocusSafe = useCallback((key) => {
-    focusRef.current = key
-    setFocus(key)
+  useEffect(() => {
+    const stage = stageRef.current
+    let renderer
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }) } catch { return }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.18
+    stage.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(35, 1, .1, 60)
+    camera.position.set(0, .2, 11.2)
+    scene.add(new THREE.HemisphereLight(0xffead0, 0x17100b, 2.1))
+    const light = new THREE.DirectionalLight(0xffe2bd, 3.1); light.position.set(-3, 5, 7); scene.add(light)
+    const fill = new THREE.DirectionalLight(0xd9e1ef, 1.4); fill.position.set(5, 1, 4); scene.add(fill)
+    const rim = new THREE.DirectionalLight(0xc9954d, 2.4); rim.position.set(1, 4, -4); scene.add(rim)
+
+    const guitar = new THREE.Group(); scene.add(guitar)
+    const material = (color, roughness = .3, metalness = 0) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: .55, clearcoatRoughness: .2 })
+    const place = (group, geometry, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const mesh = new THREE.Mesh(geometry, mat); mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); group.add(mesh); return mesh
+    }
+    const bodyMat = material(0xffffff, .22)
+    const body = new THREE.Group(); guitar.add(body)
+    const outline = new THREE.Shape()
+    outline.moveTo(-.06, .72)
+    outline.bezierCurveTo(-.48, .93, -1.03, .84, -1.18, .36)
+    outline.bezierCurveTo(-1.35, -.08, -.94, -.38, -.98, -.78)
+    outline.bezierCurveTo(-1.17, -1.26, -1.25, -1.83, -.88, -2.23)
+    outline.bezierCurveTo(-.56, -2.58, -.22, -2.62, 0, -2.5)
+    outline.bezierCurveTo(.22, -2.62, .56, -2.58, .88, -2.23)
+    outline.bezierCurveTo(1.25, -1.83, 1.17, -1.26, .98, -.78)
+    outline.bezierCurveTo(.94, -.38, 1.35, -.08, 1.18, .36)
+    outline.bezierCurveTo(1.03, .84, .48, .93, .06, .72)
+    outline.lineTo(-.06, .72)
+    const bodyGeo = new THREE.ExtrudeGeometry(outline, { depth: .38, bevelEnabled: true, bevelSegments: 8, bevelSize: .09, bevelThickness: .08, curveSegments: 32 })
+    bodyGeo.translate(0, 0, -.19)
+    place(body, bodyGeo, bodyMat, 0, -1.35, 0)
+    const binding = material(0xd2b87d, .24, .18)
+    const neckGroup = new THREE.Group(); guitar.add(neckGroup)
+    place(neckGroup, new THREE.BoxGeometry(.34, 4.05, .2), material(0x815334, .38), 0, 1.14, -.015)
+    const fretboard = place(neckGroup, new THREE.BoxGeometry(.37, 4, .07), material(0x211913, .3), 0, 1.15, .11)
+    // Fine binding along the fretboard edges
+    ;[-.2, .2].forEach(x => place(neckGroup, new THREE.BoxGeometry(.018, 4, .018), binding, x, 1.15, .15))
+    const fretMaterials = []
+    for (let i = 0; i < 22; i += 1) {
+      const y = 3.08 - i * .176
+      const fretMaterial = material(0xd5d3ca, .2, .88); fretMaterials.push(fretMaterial)
+      place(neckGroup, new THREE.BoxGeometry(.36, .018, .035), fretMaterial, 0, y, .16)
+    }
+    ;[2.43, 1.72, 1.01, .3, -.28].forEach(y => place(neckGroup, new THREE.SphereGeometry(.035, 16, 12), material(0xe8e3d6, .3), 0, y, .157))
+    const headShape = new THREE.Shape(); headShape.moveTo(-.18, 0); headShape.lineTo(-.23, .72); headShape.quadraticCurveTo(0, .94, .24, .68); headShape.lineTo(.17, 0); headShape.closePath()
+    const headGeo = new THREE.ExtrudeGeometry(headShape, { depth: .16, bevelEnabled: true, bevelSegments: 4, bevelSize: .035, bevelThickness: .035 })
+    place(guitar, headGeo, material(0x161616, .2), 0, 3.05, 0)
+    const pickupMat = material(0x141414, .24, .1)
+    const pickups = []
+    ;[-.78, -1.34].forEach(y => {
+      const cover = place(guitar, new THREE.BoxGeometry(.78, .24, .12), pickupMat, 0, y, .24); pickups.push(cover)
+      for (let i = 0; i < 6; i += 1) place(guitar, new THREE.CylinderGeometry(.022, .022, .028, 16), material(0xc5c0b5, .17, .85), -.3 + i * .12, y, .31, Math.PI / 2)
+    })
+    // Bridge, saddles, knobs, switch, tuning machines and strings
+    place(guitar, new THREE.BoxGeometry(.82, .26, .12), material(0x9d9b95, .2, .9), 0, -1.94, .23)
+    for (let i = 0; i < 6; i += 1) place(guitar, new THREE.BoxGeometry(.105, .11, .13), material(0xd1c9b9, .18, .88), -.31 + i * .124, -1.94, .3)
+    ;[[.57, -2.23], [.78, -2.02]].forEach(([x, y]) => place(guitar, new THREE.CylinderGeometry(.105, .105, .12, 32), material(0x171717, .22), x, y, .24, Math.PI / 2))
+    place(guitar, new THREE.BoxGeometry(.08, .22, .07), material(0xc3c0b8, .2, .8), -.6, -1.42, .22)
+    ;[3.28, 3.52, 3.76].forEach(y => [-1, 1].forEach(side => {
+      place(guitar, new THREE.CylinderGeometry(.035, .035, .21, 20), material(0xc2c1bd, .17, .9), side * .25, y, .02, 0, 0, Math.PI / 2)
+      place(guitar, new THREE.SphereGeometry(.07, 20, 16), material(0xd3d0c8, .2, .75), side * .38, y, .02)
+    }))
+    for (let i = 0; i < 6; i += 1) place(guitar, new THREE.CylinderGeometry(.006 + i * .001, .006 + i * .001, 6.35, 8), material(0xd7d5cf, .14, .95), (i - 2.5) * .052, .55, .28)
+
+    let rotation = 0, drag = 0, down = null
+    const onDown = e => { down = { x: e.clientX, rotation: drag }; stage.setPointerCapture(e.pointerId) }
+    const onMove = e => { if (down) drag = down.rotation + (e.clientX - down.x) * .008 }
+    const onUp = () => { down = null }
+    stage.addEventListener('pointerdown', onDown); stage.addEventListener('pointermove', onMove); stage.addEventListener('pointerup', onUp)
+    const resize = new ResizeObserver(() => {
+      const width = stage.clientWidth, height = stage.clientHeight
+      if (!width || !height) return
+      renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix()
+    })
+    resize.observe(stage)
+    const syncOptions = () => {
+      const current = configRef.current
+      const wood = WOODS.find(item => item.id === current.wood) ?? WOODS[0]
+      const finish = FINISHES.find(item => item.id === current.finish) ?? FINISHES[0]
+      const pickupColor = PICKUP_COLORS.find(item => item.id === current.pickupColor) ?? PICKUP_COLORS[0]
+      bodyMat.map?.dispose(); bodyMat.map = woodTexture(wood.color); bodyMat.color.set(0xffffff)
+      bodyMat.roughness = finish.roughness
+      bodyMat.clearcoat = current.finish === 'gloss' ? 1 : current.finish === 'satin' ? .42 : .08
+      bodyMat.needsUpdate = true
+      pickups.forEach(mesh => { mesh.material.color.setHex(pickupColor.color); mesh.material.needsUpdate = true })
+      const fretHeight = current.fretType === 'jumbo' ? .034 : .018
+      fretMaterials.forEach((_, index) => {
+        const fret = neckGroup.children.find(child => child.material === fretMaterials[index])
+        if (fret) fret.scale.y = fretHeight / .018
+      })
+      fretboard.material.color.setHex(current.fretType === 'scalloped' ? 0x302017 : 0x211913)
+    }
+    syncOptionsRef.current = syncOptions
+    syncOptions()
+    let frame
+    const render = time => { frame = requestAnimationFrame(render); guitar.rotation.y += (drag + Math.sin(time * .0003) * .1 - guitar.rotation.y) * .05; renderer.render(scene, camera) }
+    frame = requestAnimationFrame(render)
+    return () => {
+      syncOptionsRef.current = null
+      cancelAnimationFrame(frame); resize.disconnect()
+      stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove); stage.removeEventListener('pointerup', onUp)
+      scene.traverse(object => { object.geometry?.dispose(); if (Array.isArray(object.material)) object.material.forEach(m => m.dispose()); else object.material?.dispose() })
+      bodyMat.map?.dispose()
+      renderer.dispose(); renderer.domElement.remove()
+    }
   }, [])
 
   useEffect(() => {
-    let cleanup
-    try {
-      cleanup = buildGuitarScene(stageRef.current, setFocusSafe)
-    } catch {
-      setGlError(true)
-    }
-    return () => cleanup?.()
-  }, [setFocusSafe])
-
-  const part = focus ? PARTS[focus] : null
+    syncOptionsRef.current?.()
+  }, [config])
 
   return (
-    <section
-      id="guitarra"
-      className="relative px-6 py-[110px] md:px-[5vw]"
-      style={{ background: 'radial-gradient(800px 600px at 30% 50%, #31211a 0, #17110e 70%)' }}
-    >
-      <Reveal>
-        <h2 className="hl bg-paper font-serif text-[clamp(38px,5.5vw,72px)] leading-[1.05] text-ink">
-          Anatomía de una guitarra
-        </h2>
-      </Reveal>
-      <Reveal delay={0.1}>
-        <p className="mt-3 font-hand text-3xl text-brass md:text-4xl">toca, gira y descubre</p>
-      </Reveal>
-      <Reveal delay={0.15}>
-        <p className="mt-4 max-w-[34em] text-paper/85">
-          Gírala arrastrando y toca los puntos dorados para acercarte a cada pieza.
-        </p>
-      </Reveal>
-
-      <div className="mt-10 grid items-center gap-[4vw] lg:grid-cols-[1.1fr_0.9fr]">
-        {/* Escenario 3D */}
-        <div
-          ref={stageRef}
-          role="img"
-          aria-label="Guitarra 3D interactiva"
-          data-cursor
-          className="relative aspect-[4/4.6] max-h-[78vh] w-full cursor-grab touch-pan-y border-[10px] border-paper bg-[radial-gradient(circle_at_50%_40%,#3b2a20,#120d0a)] shadow-[0_20px_50px_rgba(0,0,0,0.6)] active:cursor-grabbing"
-        >
-          <p className="pointer-events-none absolute inset-x-0 -bottom-11 text-center font-hand text-[38px] leading-none text-paper/90">
-            Teba Guitars · modelo de taller
-          </p>
-          {glError && (
-            <p className="p-8 text-paper/80">No se pudo cargar el visor 3D.</p>
-          )}
-        </div>
-
-        {/* Panel de pieza + accesos */}
-        <div>
-          <motion.div
-            key={focus ?? 'home'}
-            initial={{ rotate: -2, scale: 0.95 }}
-            animate={{ rotate: [-2, 2.4, 1.5], scale: [0.95, 1.02, 1] }}
-            transition={{ duration: 0.55 }}
-            className="rotate-[1.5deg] bg-paper p-4 pb-7 text-ink shadow-[0_18px_40px_rgba(0,0,0,0.5)]"
-          >
-            <div className="min-h-[300px] border-2 border-dashed border-[#b9a67f] px-6 py-6">
-              <h3 className="font-serif text-[38px] leading-tight">
-                {part ? part.n : PANEL_HOME.title}
-              </h3>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={focus ?? 'home'}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <p className="mt-2.5 text-[#3d3126]">{part ? part.t : PANEL_HOME.text}</p>
-                  {part && (
-                    <ul className="mt-4 list-disc space-y-1.5 pl-5 text-[#3d3126]">
-                      {part.l.map((li) => (
-                        <li key={li}>{li}</li>
-                      ))}
-                    </ul>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </motion.div>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            {Object.entries(PARTS).map(([k, p]) => (
-              <button
-                key={k}
-                onClick={() => setFocusSafe(k)}
-                className={`border border-brass px-3.5 py-1.5 text-[15px] font-medium text-brass transition-colors duration-200 ${
-                  focus === k ? 'bg-brass text-ink' : 'hover:bg-brass/15'
-                }`}
-              >
-                {p.n}
-              </button>
-            ))}
-            <button
-              onClick={() => setFocusSafe(null)}
-              className={`border border-brass px-3.5 py-1.5 text-[15px] font-medium text-brass transition-colors duration-200 ${
-                focus === null ? 'bg-brass text-ink' : 'hover:bg-brass/15'
-              }`}
-            >
-              Vista completa
-            </button>
-          </div>
-
-          <p className="mt-3.5 flex items-center gap-2 text-sm text-paper/70">
-            <Rotate3d size={15} aria-hidden />
-            Arrastra para girar.
-            <MousePointerClick size={15} aria-hidden className="ml-2" />
-            Pulsa de nuevo la pieza o “Vista completa” para volver.
-          </p>
-        </div>
+    <div className="guitar-preview">
+      <div className="guitar-preview-meta"><div><span className="preview-live-dot" /><span>Configuración en vivo</span></div><span>MODELO 3D · 360°</span></div>
+      <div ref={stageRef} className="guitar-photo-stage guitar-model-stage" role="img" aria-label="Guitarra eléctrica 3D interactiva">
+        <div className="preview-light preview-light-one" /><div className="preview-light preview-light-two" />
+        <span className="photo-caption"><Rotate3d size={14} aria-hidden /> Arrastra para girar <span>·</span> materiales actualizados al elegir</span>
       </div>
-    </section>
+      <div className="guitar-preview-footer"><div><span className="eyebrow">Tu instrumento</span><h3>Vista 3D personalizable</h3></div><span className="preview-reset">Gira 360° <span>↗</span></span></div>
+    </div>
   )
 }

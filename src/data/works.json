@@ -1,28 +1,90 @@
 {
-  "works": [
+  "projects": [
     {
-      "id": "work-1",
-      "title": "TODO: Título del trabajo 1",
-      "description": "TODO: Descripción breve del trabajo realizado.",
-      "before": "TODO: URL imagen antes (public/works/work-1-before.jpg)",
-      "after": "TODO: URL imagen después (public/works/work-1-after.jpg)",
-      "category": "Calibración"
+      "id": "bajo-teba-guitars",
+      "title": "Bajo Teba Guitars",
+      "status": "Trabajo finalizado",
+      "summary": "Mejora de puente y clavijeros, con ajuste para optimizar funcionamiento y respuesta.",
+      "works": [
+        {
+          "id": "bajo-vista-completa",
+          "title": "Bajo eléctrico",
+          "description": "Vista completa del instrumento en acabado natural.",
+          "image": "/works/bajo-vista-completa.png",
+          "category": "Instrumentos"
+        },
+        {
+          "id": "bajo-detalle-puente",
+          "title": "Detalle del puente",
+          "description": "Acercamiento a las pastillas, el puente y los controles.",
+          "image": "/works/bajo-detalle-puente.png",
+          "category": "Detalles"
+        },
+        {
+          "id": "bajo-cuerpo-mastil",
+          "title": "Cuerpo y mástil",
+          "description": "La veta cálida de la madera y los detalles del mástil.",
+          "image": "/works/bajo-cuerpo-mastil.png",
+          "category": "Detalles"
+        },
+        {
+          "id": "bajo-clavijero",
+          "title": "Detalle del clavijero",
+          "description": "Vista cercana de las clavijas y la marca en la madera.",
+          "image": "/works/bajo-clavijero.png",
+          "category": "Detalles"
+        }
+      ]
     },
     {
-      "id": "work-2",
-      "title": "TODO: Título del trabajo 2",
-      "description": "TODO: Descripción breve del trabajo realizado.",
-      "before": "TODO: URL imagen antes (public/works/work-2-before.jpg)",
-      "after": "TODO: URL imagen después (public/works/work-2-after.jpg)",
-      "category": "Reparación"
-    },
-    {
-      "id": "work-3",
-      "title": "TODO: Título del trabajo 3",
-      "description": "TODO: Descripción breve del trabajo realizado.",
-      "before": "TODO: URL imagen antes (public/works/work-3-before.jpg)",
-      "after": "TODO: URL imagen después (public/works/work-3-after.jpg)",
-      "category": "Restauración"
+      "id": "ibanez-rg",
+      "title": "Ibanez RG",
+      "status": "Trabajo finalizado",
+      "summary": "Electrónica y apantallado corregidos, calibración y rectificado de trastes.",
+      "works": [
+        {
+          "id": "ibanez-clavijero",
+          "title": "Clavijero Ibanez",
+          "description": "Acercamiento a las clavijas y el acabado del clavijero.",
+          "image": "/works/ibanez-clavijero.png",
+          "category": "Detalles"
+        },
+        {
+          "id": "ibanez-diapason",
+          "title": "Diapasón con incrustaciones",
+          "description": "Mástil oscuro con marcadores y binding en contraste.",
+          "image": "/works/ibanez-diapason.png",
+          "category": "Detalles"
+        },
+        {
+          "id": "ibanez-detalle-cuerpo",
+          "title": "Cuerpo y puente",
+          "description": "Vista diagonal del acabado, las pastillas y el puente flotante.",
+          "image": "/works/ibanez-detalle-cuerpo.png",
+          "category": "Instrumentos"
+        },
+        {
+          "id": "ibanez-cavidad-blindaje",
+          "title": "Cavidad apantallada",
+          "description": "Detalle del apantallado de cobre en la cavidad electrónica.",
+          "image": "/works/ibanez-cavidad-blindaje.png",
+          "category": "Electrónica"
+        },
+        {
+          "id": "ibanez-electronica",
+          "title": "Cableado y electrónica",
+          "description": "Conexiones internas y trabajo de soldadura del instrumento.",
+          "image": "/works/ibanez-electronica.png",
+          "category": "Electrónica"
+        },
+        {
+          "id": "ibanez-vista-completa",
+          "title": "Ibanez RG",
+          "description": "Vista completa de la guitarra eléctrica en el estudio.",
+          "image": "/works/ibanez-vista-completa.png",
+          "category": "Instrumentos"
+        }
+      ]
     }
   ]
 }
